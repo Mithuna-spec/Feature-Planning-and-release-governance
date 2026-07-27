@@ -7,16 +7,21 @@ from app.schemas.targeting_rule import (
     TargetingRuleUpdate,
     TargetingRuleResponse,
     RolloutRuleCreate,
+    BulkUserCreate,          # NEW
 )
 from app.services.targeting_rule_service import (
     TargetingRuleService,
 )
+from app.schemas.targeting_summary import TargetingSummaryResponse
 
 router = APIRouter(
     prefix="/targeting-rules",
     tags=["Targeting Rules"],
 )
 
+# ==========================================================
+# USER TARGETING
+# ==========================================================
 
 @router.post(
     "/flags/{flag_id}/users",
@@ -48,7 +53,92 @@ def get_user_rules(
     )
 
 
-# -------------------- Rollout Rules --------------------
+# -------------------- Bulk Users --------------------
+
+@router.post(
+    "/flags/{flag_id}/users/bulk",
+)
+def bulk_add_users(
+    flag_id: int,
+    users: BulkUserCreate,
+    db: Session = Depends(get_db),
+):
+    return TargetingRuleService.bulk_add_users(
+        db,
+        flag_id,
+        users.user_ids,
+    )
+
+
+# -------------------- Delete User --------------------
+
+@router.delete(
+    "/flags/{flag_id}/users/{user_id}",
+)
+def delete_user(
+    flag_id: int,
+    user_id: str,
+    db: Session = Depends(get_db),
+):
+    return TargetingRuleService.delete_user(
+        db,
+        flag_id,
+        user_id,
+    )
+
+
+# ==========================================================
+# GROUP TARGETING
+# ==========================================================
+
+@router.post(
+    "/flags/{flag_id}/groups",
+    response_model=TargetingRuleResponse,
+)
+def add_group_rule(
+    flag_id: int,
+    rule: TargetingRuleCreate,
+    db: Session = Depends(get_db),
+):
+    return TargetingRuleService.add_group_rule(
+        db,
+        flag_id,
+        rule,
+    )
+
+
+@router.get(
+    "/flags/{flag_id}/groups",
+    response_model=list[TargetingRuleResponse],
+)
+def get_group_rules(
+    flag_id: int,
+    db: Session = Depends(get_db),
+):
+    return TargetingRuleService.get_group_rules(
+        db,
+        flag_id,
+    )
+
+
+@router.delete(
+    "/flags/{flag_id}/groups/{group_name}",
+)
+def delete_group(
+    flag_id: int,
+    group_name: str,
+    db: Session = Depends(get_db),
+):
+    return TargetingRuleService.delete_group(
+        db,
+        flag_id,
+        group_name,
+    )
+
+
+# ==========================================================
+# ROLLOUT
+# ==========================================================
 
 @router.post(
     "/flags/{flag_id}/rollout",
@@ -80,6 +170,10 @@ def get_rollout_rules(
     )
 
 
+# ==========================================================
+# COMMON
+# ==========================================================
+
 @router.put(
     "/{rule_id}",
     response_model=TargetingRuleResponse,
@@ -105,3 +199,16 @@ def delete_rule(
         db,
         rule_id,
     )
+
+# Targeting summary
+@router.get(
+    "/flags/{flag_id}/summary",
+    response_model=TargetingSummaryResponse,
+)
+def get_targeting_summary(
+    flag_id: int,
+    db: Session = Depends(get_db),
+):
+    service = TargetingRuleService(db)
+
+    return service.get_targeting_summary(flag_id)

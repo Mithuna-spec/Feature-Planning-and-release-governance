@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.repositories.feature_flag_repository import FeatureFlagRepository
 from app.schemas.feature_flag import FeatureFlagCreate, FeatureFlagUpdate
 from app.repositories.environment_repository import EnvironmentRepository
-
+from app.database.redis import invalidate_flag_cache
 
 class FeatureFlagService:
 
@@ -61,7 +61,10 @@ class FeatureFlagService:
         key: str,
         flag: FeatureFlagUpdate,
     ):
-        db_flag = FeatureFlagRepository.get_by_key(db, key)
+        db_flag = FeatureFlagRepository.get_by_key(
+            db,
+            key,
+        )
 
         if not db_flag:
             raise HTTPException(
@@ -69,11 +72,18 @@ class FeatureFlagService:
                 detail="Feature flag not found."
             )
 
-        return FeatureFlagRepository.update(
+        updated_flag = FeatureFlagRepository.update(
             db,
             db_flag,
             flag,
         )
+
+        invalidate_flag_cache(
+            updated_flag.key,
+            updated_flag.environment_id,
+        )
+
+        return updated_flag
     @staticmethod
     def get_flags_by_environment(
         db: Session,

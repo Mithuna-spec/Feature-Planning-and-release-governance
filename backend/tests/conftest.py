@@ -7,3 +7,19 @@ BASE_DIR = os.path.abspath(
 
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
+
+
+import pytest
+from app.database.redis import redis_client
+
+@pytest.fixture(autouse=True)
+def flush_redis():
+    try:
+        redis_client.flushdb()
+    except Exception:
+        pass
+    yield
+    try:
+        redis_client.flushdb()
+    except Exception:
+        pass

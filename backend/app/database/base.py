@@ -7,3 +7,4 @@ from app.models.flag_version import FlagVersion
 from app.models.audit_log import AuditLog
 from app.models.user_group import UserGroup
 from app.models.user_group_membership import UserGroupMembership
+from app.models.feature_flag_override import FeatureFlagOverride

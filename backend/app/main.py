@@ -4,13 +4,23 @@ from app.api.feature_flags import router as feature_flag_router
 from app.api.environment import router as environment_router
 from app.api.evaluation import router as evaluation_router
 from app.api.targeting_rules import router as targeting_rule_router
-from app.models.user_group import UserGroup
-from app.models.user_group_membership import UserGroupMembership
+from app.api.user_groups import router as user_groups_router
+from app.api.feature_flag_override import router as feature_flag_override_router
+from app.database.redis import redis_client
+
 
 app = FastAPI(
     title="Application Feature Planning & Release Governance API",
     version="1.0.0"
 )
+
+@app.on_event("startup")
+def startup_event():
+    try:
+        redis_client.ping()
+        print("✅ Redis connected successfully.")
+    except Exception as e:
+        print(f"❌ Redis connection failed: {e}")
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,6 +36,8 @@ app.include_router(environment_router)
 app.include_router(feature_flag_router)
 app.include_router(evaluation_router)
 app.include_router(targeting_rule_router)
+app.include_router(user_groups_router)
+app.include_router(feature_flag_override_router)
 
 @app.get("/")
 def home():

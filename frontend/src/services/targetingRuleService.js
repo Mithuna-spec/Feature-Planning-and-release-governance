@@ -1,33 +1,43 @@
-const API = "http://127.0.0.1:8000";
+import api from "./api";
 
 export async function getUserRules(flagId) {
-    const response = await fetch(
-        `${API}/targeting-rules/flags/${flagId}/users`
-    );
-
-    return await response.json();
+  const response = await api.get(`/targeting-rules/flags/${flagId}/users`);
+  return response.data;
 }
 
 export async function addUserRule(flagId, rule) {
-    const response = await fetch(
-        `${API}/targeting-rules/flags/${flagId}/users`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(rule),
-        }
-    );
+  const response = await api.post(`/targeting-rules/flags/${flagId}/users`, rule);
+  return response.data;
+}
 
-    return await response.json();
+export async function bulkAddUsers(flagId, userIds) {
+  const response = await api.post(`/targeting-rules/flags/${flagId}/users/bulk`, {
+    user_ids: userIds,
+  });
+  return response.data;
+}
+
+export async function deleteUserRule(flagId, userId) {
+  const response = await api.delete(`/targeting-rules/flags/${flagId}/users/${userId}`);
+  return response.data;
+}
+
+export async function getGroupRules(flagId) {
+  const response = await api.get(`/targeting-rules/flags/${flagId}/groups`);
+  return response.data;
+}
+
+export async function addGroupRule(flagId, rule) {
+  const response = await api.post(`/targeting-rules/flags/${flagId}/groups`, rule);
+  return response.data;
+}
+
+export async function deleteGroupRule(flagId, groupName) {
+  const response = await api.delete(`/targeting-rules/flags/${flagId}/groups/${groupName}`);
+  return response.data;
 }
 
 export async function deleteRule(ruleId) {
-    await fetch(
-        `${API}/targeting-rules/${ruleId}`,
-        {
-            method: "DELETE",
-        }
-    );
+  const response = await api.delete(`/targeting-rules/${ruleId}`);
+  return response.data;
 }

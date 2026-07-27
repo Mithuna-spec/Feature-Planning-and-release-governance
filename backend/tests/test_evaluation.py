@@ -15,6 +15,7 @@ class DummyFlag:
         default_value,
         rollout_percentage=100,
     ):
+        self.id = 1
         self.key = key
         self.environment_id = environment_id
         self.enabled = enabled
@@ -32,6 +33,9 @@ class DummyQuery:
 
     def first(self):
         return self.flag
+
+    def all(self):
+        return []
 
 
 class DummyDB:

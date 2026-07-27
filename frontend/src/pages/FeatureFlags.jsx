@@ -7,16 +7,63 @@ import {
   updateFeatureFlag,
 } from "../services/featureFlagService";
 import FeatureFlagForm from "../components/ui/FeatureFlagForm";
-import { FiSearch, FiEdit2, FiEye, FiPlus, FiAlertCircle } from "react-icons/fi";
+import api from "../api/api";
+import { FiSearch, FiEdit2, FiEye, FiPlus, FiAlertCircle, FiLoader } from "react-icons/fi";
 
 export default function FeatureFlags() {
   const { environment } = useEnvironment();
   const environmentId = typeof environment === "number" ? environment : 2;
 
   const [flags, setFlags] = useState([]);
+  const [environments, setEnvironments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [editingFlag, setEditingFlag] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+
+  function timeAgo(dateString) {
+    if (!dateString) return "—";
+    try {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffSec = Math.floor(diffMs / 1000);
+      const diffMin = Math.floor(diffSec / 60);
+      const diffHr = Math.floor(diffMin / 60);
+      const diffDays = Math.floor(diffHr / 24);
+
+      if (diffSec < 10) return "Just now";
+      if (diffSec < 60) return `${diffSec} secs ago`;
+      if (diffMin === 1) return "1 min ago";
+      if (diffMin < 60) return `${diffMin} mins ago`;
+      if (diffHr === 1) return "1 hour ago";
+      if (diffHr < 24) return `${diffHr} hours ago`;
+      if (diffDays === 1) return "1 day ago";
+      if (diffDays < 7) return `${diffDays} days ago`;
+
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  const getEnvBadgeStyles = (name) => {
+    const lowercaseName = name?.toLowerCase() || "";
+    if (lowercaseName.includes("dev")) {
+      return "bg-blue-50 text-blue-700 border-blue-250";
+    }
+    if (lowercaseName.includes("stag")) {
+      return "bg-amber-50 text-amber-700 border-amber-250";
+    }
+    if (lowercaseName.includes("prod")) {
+      return "bg-purple-50 text-purple-700 border-purple-250";
+    }
+    return "bg-slate-50 text-slate-700 border-slate-250";
+  };
 
   async function loadFlags() {
     try {
@@ -34,8 +81,21 @@ export default function FeatureFlags() {
     loadFlags();
   }, [environmentId]);
 
+  useEffect(() => {
+    async function fetchEnvironments() {
+      try {
+        const response = await api.get("/environments");
+        setEnvironments(response.data);
+      } catch (error) {
+        console.error("Error loading environments:", error);
+      }
+    }
+    fetchEnvironments();
+  }, []);
+
   async function handleUpdate(flag) {
     try {
+      setIsSaving(true);
       await updateFeatureFlag(editingFlag.key, flag);
       setEditingFlag(null);
       await loadFlags();
@@ -46,11 +106,14 @@ export default function FeatureFlags() {
         error.message ||
         "Failed to update feature flag."
       );
+    } finally {
+      setIsSaving(false);
     }
   }
 
   async function handleCreate(flag) {
     try {
+      setIsSaving(true);
       await createFeatureFlag(flag);
       await loadFlags();
     } catch (error) {
@@ -60,6 +123,8 @@ export default function FeatureFlags() {
         error.message ||
         "Failed to create feature flag."
       );
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -120,8 +185,10 @@ export default function FeatureFlags() {
                 <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-100 shadow-[0_1px_0_0_rgba(226,232,240,1)]">
                   <tr className="text-xs font-semibold text-slate-400 uppercase">
                     <th className="px-6 py-4">Key</th>
-                    <th className="px-6 py-4">Type</th>
+                    <th className="px-6 py-4">Environment</th>
+                    <th className="px-6 py-4">Source</th>
                     <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Last Updated</th>
                     <th className="px-6 py-4">Owner Team</th>
                     <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
@@ -129,7 +196,7 @@ export default function FeatureFlags() {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {filteredFlags.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="px-6 py-12 text-center text-slate-400">
+                      <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <FiAlertCircle className="w-8 h-8 text-slate-300" />
                           <span className="text-sm">No feature flags match your criteria.</span>
@@ -137,52 +204,72 @@ export default function FeatureFlags() {
                       </td>
                     </tr>
                   ) : (
-                    filteredFlags.map((flag) => (
-                      <tr key={flag.id} className="hover:bg-slate-50/40 transition-colors duration-150">
-                        <td className="px-6 py-4">
-                          <div className="font-semibold text-slate-800 text-sm">{flag.key}</div>
-                          {flag.name && <div className="text-xs text-slate-400 mt-0.5">{flag.name}</div>}
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200/30">
-                            {flag.type}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          {flag.enabled ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                              Enabled
+                    filteredFlags.map((flag) => {
+                      const envObj = environments.find((e) => e.id === flag.environment_id);
+                      const envName = envObj ? envObj.name : `Env #${flag.environment_id}`;
+                      const isCached = flag.source === "cached" || flag.cached;
+
+                      return (
+                        <tr key={flag.id} className="hover:bg-slate-50/40 transition-colors duration-150">
+                          <td className="px-6 py-4">
+                            <div className="font-semibold text-slate-800 text-sm font-mono">{flag.key}</div>
+                            {flag.name && <div className="text-xs text-slate-400 mt-0.5">{flag.name}</div>}
+                          </td>
+                          <td className="px-6 py-4 text-sm">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getEnvBadgeStyles(envName)}`}>
+                              {envName}
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                              Disabled
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 text-slate-500 text-sm">{flag.owner_team || "—"}</td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              onClick={() => {
-                                setEditingFlag(flag);
-                                window.scrollTo({ top: 0, behavior: "smooth" });
-                              }}
-                              className="inline-flex items-center justify-center p-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all"
-                              title="Edit Flag"
-                            >
-                              <FiEdit2 className="w-4 h-4" />
-                            </button>
-                            <Link
-                              to={`/flags/${flag.key}`}
-                              className="inline-flex items-center justify-center p-2 text-slate-600 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
-                              title="View Targeting"
-                            >
-                              <FiEye className="w-4 h-4" />
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td className="px-6 py-4 text-sm">
+                            {isCached ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-755 border border-indigo-200">
+                                Cached ⚡
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-250">
+                                Live
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-sm">
+                            {flag.enabled ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-805 border border-emerald-300/40">
+                                Enabled
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-105 text-slate-655 border border-slate-205">
+                                Disabled
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-slate-500 text-sm font-medium">
+                            {timeAgo(flag.updated_at || flag.created_at)}
+                          </td>
+                          <td className="px-6 py-4 text-slate-500 text-sm">{flag.owner_team || "—"}</td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                onClick={() => {
+                                  setEditingFlag(flag);
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                }}
+                                className="inline-flex items-center justify-center p-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all"
+                                title="Edit Flag"
+                              >
+                                <FiEdit2 className="w-4 h-4" />
+                              </button>
+                              <Link
+                                to={`/flags/${flag.key}`}
+                                className="inline-flex items-center justify-center p-2 text-slate-600 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
+                                title="View Targeting"
+                              >
+                                <FiEye className="w-4 h-4" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -212,6 +299,7 @@ export default function FeatureFlags() {
               onUpdate={handleUpdate}
               editingFlag={editingFlag}
               environmentId={environmentId}
+              isSaving={isSaving}
             />
           </div>
         </div>

@@ -62,4 +62,11 @@ class FeatureFlag(Base):
         back_populates="feature_flags",
     )
 
+    overrides = relationship(
+        "FeatureFlagOverride",
+        back_populates="feature_flag",
+        cascade="all, delete-orphan",
+    )
+
+
     

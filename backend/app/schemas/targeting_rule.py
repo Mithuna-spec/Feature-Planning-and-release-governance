@@ -37,3 +37,8 @@ class TargetingRuleResponse(BaseModel):
 class RolloutRuleCreate(BaseModel):
     rollout_percentage: int = Field(..., ge=0, le=100)
     enabled: bool = True
+
+
+# NEW
+class BulkUserCreate(BaseModel):
+    user_ids: list[str]
