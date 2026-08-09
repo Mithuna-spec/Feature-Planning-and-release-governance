@@ -1,0 +1,10 @@
+{
+  "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+  "featureFlags": "ವೈಶಿಷ್ಟ್ಯ ಫ್ಲ್ಯಾಗ್‌ಗಳು",
+  "analytics": "ಅನಾಲಿಟಿಕ್ಸ್",
+  "auditLogs": "ಆಡಿಟ್ ಲಾಗ್‌ಗಳು",
+  "environments": "ಪರಿಸರಗಳು",
+  "logout": "ಲಾಗ್ ಔಟ್",
+  "governancePlatform": "ಗವರ್ನೆನ್ಸ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್",
+  "stableVersion": "v1.2.0 ಸ್ಥಿರ"
+}

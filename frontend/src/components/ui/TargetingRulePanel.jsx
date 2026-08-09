@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import api from "../../services/api";
+import SelectDropdown from "../common/SelectDropdown";
 import {
   getUserRules,
   addUserRule,
@@ -448,26 +449,17 @@ export default function TargetingRulePanel({ flag, onFlagUpdated }) {
 
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <select
+              <SelectDropdown
                 value={selectedGroup}
-                onChange={(e) => setSelectedGroup(e.target.value)}
+                onChange={(val) => setSelectedGroup(val)}
                 disabled={isBusy || filteredDropdownOptions.length === 0}
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none cursor-pointer disabled:opacity-60 text-slate-700 font-medium"
-              >
-                <option value="">
-                  {filteredDropdownOptions.length === 0
+                placeholder={
+                  filteredDropdownOptions.length === 0
                     ? "All available groups targeted"
-                    : "Select a group..."}
-                </option>
-                {filteredDropdownOptions.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-3.5 flex items-center pointer-events-none text-slate-500">
-                <FiChevronDown className="w-4 h-4" />
-              </div>
+                    : "Select a group..."
+                }
+                options={filteredDropdownOptions.map((g) => ({ value: g, label: g }))}
+              />
             </div>
             <button
               onClick={handleAddGroup}

@@ -67,6 +67,11 @@ class FeatureFlag(Base):
         back_populates="feature_flag",
         cascade="all, delete-orphan",
     )
+    cleanup_candidates = relationship(
+    "CleanupCandidate",
+    back_populates="feature_flag",
+    cascade="all, delete-orphan",
+    )
 
 
     

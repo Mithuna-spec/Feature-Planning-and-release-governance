@@ -1,0 +1,10 @@
+{
+  "dashboard": "Tableau de bord",
+  "featureFlags": "Drapeaux",
+  "analytics": "Analyses",
+  "auditLogs": "Logs d'audit",
+  "environments": "Environnements",
+  "logout": "Se déconnecter",
+  "governancePlatform": "Plateforme de Gouvernance",
+  "stableVersion": "v1.2.0 Stable"
+}

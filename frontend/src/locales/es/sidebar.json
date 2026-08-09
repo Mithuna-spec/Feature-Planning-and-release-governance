@@ -1,0 +1,10 @@
+{
+  "dashboard": "Tablero",
+  "featureFlags": "Banderas de funciones",
+  "analytics": "Analíticas",
+  "auditLogs": "Registros de auditoría",
+  "environments": "Entornos",
+  "logout": "Cerrar sesión",
+  "governancePlatform": "Plataforma de Gobernanza",
+  "stableVersion": "v1.2.0 Estable"
+}

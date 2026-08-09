@@ -1,6 +1,8 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+
+from app.services.audit_log_service import AuditLogService
 from app.repositories.feature_flag_repository import FeatureFlagRepository
 from app.schemas.feature_flag import FeatureFlagCreate, FeatureFlagUpdate
 from app.repositories.environment_repository import EnvironmentRepository
@@ -12,6 +14,7 @@ class FeatureFlagService:
     def create_flag(
         db: Session,
         flag: FeatureFlagCreate,
+        actor: str,
     ):
         environment = EnvironmentRepository.get_by_id(
             db,
@@ -35,10 +38,30 @@ class FeatureFlagService:
                 detail="Feature flag already exists."
             )
 
-        return FeatureFlagRepository.create(
+        created_flag = FeatureFlagRepository.create(
             db,
             flag,
         )
+
+        AuditLogService.log(
+            db=db,
+            flag_id=created_flag.id,
+            actor=actor,
+            action="CREATE_FLAG",
+            environment_id=created_flag.environment_id,
+            old_value=None,
+            new_value={
+                "key": created_flag.key,
+                "name": created_flag.name,
+                "description": created_flag.description,
+                "enabled": created_flag.enabled,
+                "default_value": created_flag.default_value,
+                "rollout_percentage": created_flag.rollout_percentage,
+                "owner_team": created_flag.owner_team,
+                "environment_id": created_flag.environment_id,
+            },
+        )
+        return created_flag
     @staticmethod
     def get_all_flags(db: Session):
         return FeatureFlagRepository.get_all(db)
@@ -60,6 +83,7 @@ class FeatureFlagService:
         db: Session,
         key: str,
         flag: FeatureFlagUpdate,
+        actor: str,
     ):
         db_flag = FeatureFlagRepository.get_by_key(
             db,
@@ -72,10 +96,44 @@ class FeatureFlagService:
                 detail="Feature flag not found."
             )
 
+        # Store old values before updating
+        old_value = {
+            "key": db_flag.key,
+            "name": db_flag.name,
+            "description": db_flag.description,
+            "enabled": db_flag.enabled,
+            "default_value": db_flag.default_value,
+            "rollout_percentage": db_flag.rollout_percentage,
+            "owner_team": db_flag.owner_team,
+            "environment_id": db_flag.environment_id,
+        }
+
         updated_flag = FeatureFlagRepository.update(
             db,
             db_flag,
             flag,
+        )
+
+        # Store new values after updating
+        new_value = {
+            "key": updated_flag.key,
+            "name": updated_flag.name,
+            "description": updated_flag.description,
+            "enabled": updated_flag.enabled,
+            "default_value": updated_flag.default_value,
+            "rollout_percentage": updated_flag.rollout_percentage,
+            "owner_team": updated_flag.owner_team,
+            "environment_id": updated_flag.environment_id,
+        }
+
+        AuditLogService.log(
+            db=db,
+            flag_id=updated_flag.id,
+            actor=actor,
+            action="UPDATE_FLAG",
+            environment_id=updated_flag.environment_id,
+            old_value=old_value,
+            new_value=new_value,
         )
 
         invalidate_flag_cache(

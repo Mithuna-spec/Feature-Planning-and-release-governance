@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
@@ -17,9 +17,11 @@ router = APIRouter(
 @router.post("/", response_model=EvaluationResponse)
 def evaluate_flag(
     request: EvaluationRequest,
+    fastapi_request: Request,
     db: Session = Depends(get_db),
 ):
     return EvaluationService.evaluate_flag(
         db,
         request,
+        fastapi_request,
     )

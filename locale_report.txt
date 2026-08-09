@@ -1,0 +1,111 @@
+Checking 10 languages for 10 locale files...
+
+--- File: analytics.json (English keys: 50) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: auditLogs.json (English keys: 34) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: auth.json (English keys: 20) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: common.json (English keys: 46) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: dashboard.json (English keys: 57) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: environments.json (English keys: 49) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: featureFlags.json (English keys: 162) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: landing.json (English keys: 133) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: navbar.json (English keys: 4) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK
+
+--- File: sidebar.json (English keys: 8) ---
+  [de]: OK
+  [es]: OK
+  [fr]: OK
+  [hi]: OK
+  [kn]: OK
+  [mr]: OK
+  [ta]: OK
+  [te]: OK
+  [zh]: OK

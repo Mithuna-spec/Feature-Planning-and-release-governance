@@ -7,4 +7,18 @@ const api = axios.create({
   },
 });
 
+// Automatically inject JWT access token into the header of every request
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
 export default api;

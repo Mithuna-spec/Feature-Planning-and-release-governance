@@ -44,6 +44,8 @@ class DummyDB:
         self.flag = flag
 
     def query(self, model):
+        if model.__name__ == "FeatureFlagOverride":
+            return DummyQuery(None)
         return DummyQuery(self.flag)
 
 

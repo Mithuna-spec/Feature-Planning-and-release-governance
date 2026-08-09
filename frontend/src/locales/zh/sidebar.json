@@ -1,0 +1,10 @@
+{
+  "dashboard": "仪表盘",
+  "featureFlags": "功能标志",
+  "analytics": "分析",
+  "auditLogs": "审计日志",
+  "environments": "环境",
+  "logout": "登出",
+  "governancePlatform": "治理平台",
+  "stableVersion": "v1.2.0 稳定版"
+}

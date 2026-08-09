@@ -1,57 +1,33 @@
-const API_URL = "http://127.0.0.1:8000";
+import api from "./api";
 
+/**
+ * Fetch all feature flags for a specific environment.
+ */
 export async function getFeatureFlags(environmentId) {
-  const response = await fetch(
-    `${API_URL}/flags/environment/${environmentId}`
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch feature flags");
-  }
-
-  return response.json();
+  const response = await api.get(`/flags/environment/${environmentId}`);
+  return response.data;
 }
 
+/**
+ * Create a new feature flag.
+ */
 export async function createFeatureFlag(flag) {
-  const response = await fetch(`${API_URL}/flags/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(flag),
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to create feature flag");
-  }
-
-  return response.json();
+  const response = await api.post("/flags/", flag);
+  return response.data;
 }
 
+/**
+ * Update an existing feature flag.
+ */
 export async function updateFeatureFlag(key, flag) {
-  const response = await fetch(`${API_URL}/flags/${key}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(flag),
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to update feature flag");
-  }
-
-  return response.json();
+  const response = await api.put(`/flags/${key}`, flag);
+  return response.data;
 }
 
+/**
+ * Fetch details of a feature flag by its key.
+ */
 export async function getFeatureFlag(key) {
-  const response = await fetch(
-    `${API_URL}/flags/${key}`
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch feature flag");
-  }
-
-  return response.json();
+  const response = await api.get(`/flags/${key}`);
+  return response.data;
 }

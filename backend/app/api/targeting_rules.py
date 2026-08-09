@@ -13,6 +13,8 @@ from app.services.targeting_rule_service import (
     TargetingRuleService,
 )
 from app.schemas.targeting_summary import TargetingSummaryResponse
+from app.utils.security import get_current_user
+from app.models.user import User
 
 router = APIRouter(
     prefix="/targeting-rules",
@@ -31,11 +33,14 @@ def add_user_rule(
     flag_id: int,
     rule: TargetingRuleCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return TargetingRuleService.add_user_rule(
         db,
         flag_id,
         rule,
+        actor=actor,
     )
 
 
@@ -99,11 +104,14 @@ def add_group_rule(
     flag_id: int,
     rule: TargetingRuleCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return TargetingRuleService.add_group_rule(
         db,
         flag_id,
         rule,
+        actor=actor,
     )
 
 
@@ -148,11 +156,14 @@ def add_rollout_rule(
     flag_id: int,
     rule: RolloutRuleCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return TargetingRuleService.add_rollout_rule(
         db,
         flag_id,
         rule,
+        actor=actor,
     )
 
 
@@ -182,11 +193,14 @@ def update_rule(
     rule_id: int,
     rule: TargetingRuleUpdate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return TargetingRuleService.update_rule(
         db,
         rule_id,
         rule,
+        actor=actor,
     )
 
 
@@ -194,10 +208,13 @@ def update_rule(
 def delete_rule(
     rule_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return TargetingRuleService.delete_rule(
         db,
         rule_id,
+        actor=actor,
     )
 
 # Targeting summary

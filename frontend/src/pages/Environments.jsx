@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import api from "../api/api";
+import { useTranslation } from "react-i18next";
+import api from "../services/api";
 import {
   FiLayers,
   FiCalendar,
@@ -10,10 +11,14 @@ import {
   FiTrash2,
   FiX,
   FiAlertCircle,
-  FiLoader
+  FiLoader,
 } from "react-icons/fi";
+import PageHeader from "../components/common/PageHeader";
+import DataTable from "../components/common/DataTable";
+import SelectDropdown from "../components/common/SelectDropdown";
 
 export default function Environments() {
+  const { t, i18n } = useTranslation();
   const [environments, setEnvironments] = useState([]);
   const [flags, setFlags] = useState([]);
   const [selectedFlagId, setSelectedFlagId] = useState("");
@@ -25,7 +30,7 @@ export default function Environments() {
   const [showAddEnvModal, setShowAddEnvModal] = useState(false);
   const [showEditEnvModal, setShowEditEnvModal] = useState(false);
   const [selectedEnv, setSelectedEnv] = useState(null);
-  
+
   const [showAddOverrideModal, setShowAddOverrideModal] = useState(false);
   const [showEditOverrideModal, setShowEditOverrideModal] = useState(false);
   const [selectedOverride, setSelectedOverride] = useState(null);
@@ -101,14 +106,14 @@ export default function Environments() {
       setIsSaving(true);
       await api.post("/environments/", {
         name: envNameInput.trim(),
-        description: envDescInput.trim() || null,
+        description: envDescInput.trim(),
       });
       setShowAddEnvModal(false);
       setEnvNameInput("");
       setEnvDescInput("");
-      fetchEnvironments();
+      await fetchEnvironments();
     } catch (error) {
-      console.error("Failed to create environment:", error);
+      console.error("Failed to add environment:", error);
     } finally {
       setIsSaving(false);
     }
@@ -121,13 +126,11 @@ export default function Environments() {
       setIsSaving(true);
       await api.put(`/environments/${selectedEnv.id}`, {
         name: envNameInput.trim(),
-        description: envDescInput.trim() || null,
+        description: envDescInput.trim(),
       });
       setShowEditEnvModal(false);
       setSelectedEnv(null);
-      setEnvNameInput("");
-      setEnvDescInput("");
-      fetchEnvironments();
+      await fetchEnvironments();
     } catch (error) {
       console.error("Failed to update environment:", error);
     } finally {
@@ -136,11 +139,11 @@ export default function Environments() {
   };
 
   const handleDeleteEnv = async (envId) => {
-    if (!window.confirm("Are you sure you want to delete this environment?")) return;
+    if (!window.confirm(t("environments.confirmDeleteEnv"))) return;
     try {
       setDeletingEnvId(envId);
       await api.delete(`/environments/${envId}`);
-      fetchEnvironments();
+      await fetchEnvironments();
     } catch (error) {
       console.error("Failed to delete environment:", error);
     } finally {
@@ -191,7 +194,7 @@ export default function Environments() {
   };
 
   const handleDeleteOverride = async (overrideId) => {
-    if (!window.confirm("Are you sure you want to delete this override?")) return;
+    if (!window.confirm(t("environments.confirmDeleteOverride"))) return;
     try {
       setDeletingOverrideId(overrideId);
       await api.delete(`/feature-flag-overrides/${overrideId}`);
@@ -208,7 +211,7 @@ export default function Environments() {
     if (!dateStr) return "—";
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString("en-US", {
+      return date.toLocaleDateString(i18n.language || "en-US", {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -247,11 +250,174 @@ export default function Environments() {
     setShowEditOverrideModal(true);
   };
 
+  const getEnvBadgeStyles = (name) => {
+    const lowercaseName = name?.toLowerCase() || "";
+    if (lowercaseName.includes("dev")) {
+      return "bg-blue-50 text-blue-700 border-blue-150";
+    }
+    if (lowercaseName.includes("stag")) {
+      return "bg-amber-50 text-amber-700 border-amber-150";
+    }
+    if (lowercaseName.includes("prod")) {
+      return "bg-rose-50 text-rose-700 border-rose-150";
+    }
+    return "bg-slate-50 text-slate-700 border-slate-200";
+  };
+
+  const envColumns = [
+    {
+      key: "id",
+      label: t("environments.envId"),
+      className: "font-mono font-bold text-slate-400 text-xs sm:text-sm",
+      render: (row) => `#${row.id}`,
+    },
+    {
+      key: "name",
+      label: t("common.name"),
+      className: "font-bold text-slate-800",
+      render: (row) => row.name,
+    },
+    {
+      key: "description",
+      label: t("common.description"),
+      className: "text-slate-505 max-w-sm truncate",
+      render: (row) => row.description || "—",
+    },
+    {
+      key: "status",
+      label: t("common.status"),
+      render: (row) => (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-707 border border-emerald-150 uppercase tracking-wider">
+          {t("dashboard.active")}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      label: t("common.actions"),
+      headerClassName: "text-right",
+      className: "text-right",
+      render: (row) => (
+        <div className="inline-flex items-center justify-end gap-1.5 w-full">
+          <button
+            onClick={() => {
+              setSelectedEnv(row);
+              setEnvNameInput(row.name);
+              setEnvDescInput(row.description || "");
+              setShowEditEnvModal(true);
+            }}
+            disabled={isSaving || deletingEnvId !== null}
+            className="p-1.5 text-slate-450 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={t("common.edit")}
+          >
+            <FiEdit2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleDeleteEnv(row.id)}
+            disabled={isSaving || deletingEnvId !== null}
+            className="p-1.5 text-slate-455 hover:text-red-650 hover:bg-red-50 rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={t("common.delete")}
+          >
+            {deletingEnvId === row.id ? (
+              <FiLoader className="w-4 h-4 animate-spin text-red-500" />
+            ) : (
+              <FiTrash2 className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  const overrideColumns = [
+    {
+      key: "environment",
+      label: t("dashboard.tableHeaderEnvironment"),
+      className: "font-bold text-slate-808",
+      render: (row) => {
+        const envName = getEnvName(row.environment_id);
+        return (
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getEnvBadgeStyles(
+              envName
+            )}`}
+          >
+            {envName}
+          </span>
+        );
+      },
+    },
+    {
+      key: "override_value",
+      label: t("environments.overrideValue"),
+      render: (row) =>
+        row.override_value ? (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-150 uppercase tracking-wider">
+            {t("environments.on")}
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-705 border border-rose-150 uppercase tracking-wider">
+            {t("environments.off")}
+          </span>
+        ),
+    },
+    {
+      key: "enabled",
+      label: t("common.status"),
+      render: (row) =>
+        row.enabled ? (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wider">
+            {t("environments.usingOverride")}
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-650 border border-slate-200 uppercase tracking-wider">
+            {t("environments.bypassed")}
+          </span>
+        ),
+    },
+    {
+      key: "updated_at",
+      label: t("dashboard.tableHeaderUpdated"),
+      className: "text-slate-500",
+      render: (row) => formatDateTime(row.updated_at),
+    },
+    {
+      key: "actions",
+      label: t("common.actions"),
+      headerClassName: "text-right",
+      className: "text-right",
+      render: (row) => (
+        <div className="inline-flex items-center justify-end gap-1.5 w-full">
+          <button
+            onClick={() => handleOpenEditOverride(row)}
+            disabled={isSaving || deletingOverrideId !== null}
+            className="p-1.5 text-slate-450 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={t("common.edit")}
+          >
+            <FiEdit2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleDeleteOverride(row.id)}
+            disabled={isSaving || deletingOverrideId !== null}
+            className="p-1.5 text-slate-450 hover:text-red-650 hover:bg-red-50 rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={t("common.delete")}
+          >
+            {deletingOverrideId === row.id ? (
+              <FiLoader className="w-4 h-4 animate-spin text-red-500" />
+            ) : (
+              <FiTrash2 className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-        <span className="ml-3 text-slate-500 text-sm font-medium">Loading environments data...</span>
+      <div className="space-y-6">
+        <PageHeader title={t("sidebar.environments")} subtitle={t("common.loading")} breadcrumb={`${t("navbar.breadcrumbs")} / ${t("sidebar.environments")}`} />
+        <div className="bg-white rounded-2xl border border-slate-200 h-[250px] animate-pulse" />
       </div>
     );
   }
@@ -259,15 +425,12 @@ export default function Environments() {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 select-none pb-4 border-b border-slate-100">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Environment Management
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage environments and flag overrides.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
+        <PageHeader
+          title={t("sidebar.environments")}
+          subtitle={t("environments.subtitle")}
+          breadcrumb={`${t("navbar.breadcrumbs")} / ${t("sidebar.environments")}`}
+        />
 
         <button
           onClick={() => {
@@ -275,111 +438,48 @@ export default function Environments() {
             setEnvDescInput("");
             setShowAddEnvModal(true);
           }}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer select-none self-start sm:self-auto shrink-0"
         >
           <FiPlus className="w-4 h-4" />
-          New Environment
+          {t("environments.newEnv")}
         </button>
       </div>
 
       {/* Environments Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 bg-slate-50/70 border-b border-slate-200 select-none">
-          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
-            Environment list
+      <DataTable
+        columns={envColumns}
+        data={environments}
+        stickyHeader={false}
+        emptyTitle={t("environments.noEnvsFound")}
+        emptyDescription={t("environments.noEnvsFoundDesc")}
+        toolbar={
+          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider select-none">
+            {t("environments.activeEnvs")}
           </h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/30 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 select-none">
-                <th className="px-6 py-3">ID</th>
-                <th className="px-6 py-3">Name</th>
-                <th className="px-6 py-3">Description</th>
-                <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {environments.map((env) => (
-                <tr key={env.id} className="hover:bg-slate-50/40 transition-colors text-sm">
-                  <td className="px-6 py-4 font-mono font-semibold text-slate-400">
-                    #{env.id}
-                  </td>
-                  <td className="px-6 py-4 font-bold text-slate-800">
-                    {env.name}
-                  </td>
-                  <td className="px-6 py-4 text-slate-500 leading-relaxed max-w-sm truncate">
-                    {env.description || "—"}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-250">
-                      Active
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right space-x-1 whitespace-nowrap">
-                    <button
-                      onClick={() => {
-                        setSelectedEnv(env);
-                        setEnvNameInput(env.name);
-                        setEnvDescInput(env.description || "");
-                        setShowEditEnvModal(true);
-                      }}
-                      disabled={isSaving || deletingEnvId !== null}
-                      className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Edit environment"
-                    >
-                      <FiEdit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteEnv(env.id)}
-                      disabled={isSaving || deletingEnvId !== null}
-                      className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-red-650 hover:bg-red-50 rounded-lg transition-all cursor-pointer border border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Delete environment"
-                    >
-                      {deletingEnvId === env.id ? (
-                        <FiLoader className="w-4 h-4 animate-spin text-red-500" />
-                      ) : (
-                        <FiTrash2 className="w-4 h-4" />
-                      )}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        }
+      />
 
       {/* Flag Override by Environment Section */}
-      <div className="space-y-4 pt-4 border-t border-slate-100">
+      <div className="space-y-4 pt-6 border-t border-slate-200">
         <div>
-          <h2 className="text-lg font-bold text-slate-800">
-            Flag Override by Environment
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage flag overrides across environments directly.
+          <h2 className="text-lg font-bold text-slate-850">{t("environments.envOverridesTitle")}</h2>
+          <p className="text-xs text-slate-450 mt-0.5 font-semibold">
+            {t("environments.envOverridesSubtitle")}
           </p>
         </div>
 
-        {/* Dropdown selectors */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-          <div className="w-full sm:w-72 space-y-1.5">
+        {/* Dropdown selectors toolbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white border border-slate-200/85 rounded-2xl p-5 shadow-xs">
+          <div className="w-full sm:w-80 space-y-1.5">
             <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-              Select Flag
+              {t("environments.selectFlag")}
             </label>
-            <select
+            <SelectDropdown
               value={selectedFlagId}
-              onChange={(e) => handleFlagChange(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold cursor-pointer text-slate-800"
-            >
-              <option value="">Select Flag</option>
-              {flags.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} ({f.key})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleFlagChange(val)}
+              placeholder={t("environments.chooseFlagPlaceholder")}
+              options={flags.map((f) => ({ value: f.id, label: `${f.name} (${f.key})` }))}
+            />
           </div>
 
           {selectedFlagId && (
@@ -387,10 +487,10 @@ export default function Environments() {
               <button
                 onClick={handleOpenAddOverride}
                 disabled={availableEnvironments.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors shadow-sm"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors duration-150 ease-in-out cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed select-none"
               >
-                <FiPlus className="w-3.5 h-3.5" />
-                Add Override
+                <FiPlus className="w-4 h-4" />
+                {t("environments.addOverride")}
               </button>
             </div>
           )}
@@ -398,157 +498,90 @@ export default function Environments() {
 
         {/* Flag Overrides Table */}
         {selectedFlagId && (
-          <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs animate-fade-in">
-            {loadingOverrides ? (
-              <div className="p-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                <FiLoader className="w-4 h-4 animate-spin text-indigo-600" />
-                Loading flag overrides...
-              </div>
-            ) : (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50/70 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 select-none">
-                    <th className="px-5 py-3">Environment</th>
-                    <th className="px-5 py-3">Override Value</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Updated At</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
-                  {overrides.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
-                        <div className="flex flex-col items-center justify-center gap-2 select-none">
-                          <FiAlertCircle className="w-6 h-6 text-slate-300" />
-                          <span className="text-xs font-medium">
-                            No environment overrides configured for this flag
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    overrides.map((override) => (
-                      <tr key={override.id} className="hover:bg-slate-50/40 transition-colors text-xs">
-                        <td className="px-5 py-3.5 font-bold text-slate-800">
-                          {getEnvName(override.environment_id)}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          {override.override_value ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              ON
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-250">
-                              OFF
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          {override.enabled ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              Using Override
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                              Using Default
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5 text-slate-500 font-medium">
-                          {formatDateTime(override.updated_at)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right space-x-1 whitespace-nowrap">
-                          <button
-                            onClick={() => handleOpenEditOverride(override)}
-                            disabled={isSaving || deletingOverrideId !== null}
-                            className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Edit override"
-                          >
-                            <FiEdit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteOverride(override.id)}
-                            disabled={isSaving || deletingOverrideId !== null}
-                            className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-red-550 hover:bg-red-50 rounded-lg transition-all cursor-pointer border border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Delete override"
-                          >
-                            {deletingOverrideId === override.id ? (
-                              <FiLoader className="w-4 h-4 animate-spin text-red-500" />
-                            ) : (
-                              <FiTrash2 className="w-4 h-4" />
-                            )}
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            )}
-          </div>
+          <DataTable
+            columns={overrideColumns}
+            data={overrides}
+            loading={loadingOverrides}
+            stickyHeader={false}
+            emptyTitle={t("environments.noOverrides")}
+            emptyDescription={t("environments.noOverridesDesc")}
+            emptyAction={
+              <button
+                onClick={handleOpenAddOverride}
+                disabled={availableEnvironments.length === 0}
+                className="inline-flex items-center justify-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {t("environments.addFirstOverride")}
+              </button>
+            }
+            toolbar={
+              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider select-none">
+                {t("environments.overridesList")}
+              </h3>
+            }
+          />
         )}
       </div>
 
-      {/* MODAL: New Environment */}
+      {/* MODAL: Create New Environment */}
       {showAddEnvModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between select-none">
               <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
-                Create New Environment
+                {t("environments.newEnv")}
               </h3>
               <button
                 onClick={() => setShowAddEnvModal(false)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer border border-transparent"
               >
-                <FiX className="w-4 h-4" />
+                <FiX className="w-4.5 h-4.5" />
               </button>
             </div>
-            <form onSubmit={handleAddEnvSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleAddEnvSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Environment Name
+                  {t("environments.envNameLabel")}
                 </label>
                 <input
                   type="text"
                   required
                   disabled={isSaving}
-                  placeholder="e.g. Production"
+                  placeholder={t("environments.envNamePlaceholder")}
                   value={envNameInput}
                   onChange={(e) => setEnvNameInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold text-slate-800 disabled:opacity-50"
+                  className="w-full bg-slate-50 border border-slate-200/80 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 font-bold text-slate-800 disabled:opacity-50"
                 />
               </div>
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Description
+                  {t("common.description")}
                 </label>
                 <textarea
                   rows={3}
                   disabled={isSaving}
-                  placeholder="Describe this environment..."
+                  placeholder={t("environments.envDescPlaceholder")}
                   value={envDescInput}
                   onChange={(e) => setEnvDescInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-slate-800 placeholder-slate-400 disabled:opacity-50"
+                  className="w-full bg-slate-50 border border-slate-200/80 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 font-bold text-slate-800 placeholder-slate-400 disabled:opacity-50"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 mt-5">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-5">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setShowAddEnvModal(false)}
-                  className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
+                  className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
                 >
-                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin mr-1 text-white" />}
-                  <span>{isSaving ? "Creating..." : "Create"}</span>
+                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin text-white" />}
+                  <span>{isSaving ? t("common.loading") : t("common.create")}</span>
                 </button>
               </div>
             </form>
@@ -558,63 +591,63 @@ export default function Environments() {
 
       {/* MODAL: Edit Environment */}
       {showEditEnvModal && selectedEnv && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between select-none">
               <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
-                Edit Environment: {selectedEnv.name}
+                {t("environments.editEnvTitle", { name: selectedEnv.name })}
               </h3>
               <button
                 onClick={() => setShowEditEnvModal(false)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer border border-transparent"
               >
-                <FiX className="w-4 h-4" />
+                <FiX className="w-4.5 h-4.5" />
               </button>
             </div>
-            <form onSubmit={handleEditEnvSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleEditEnvSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Environment Name
+                  {t("environments.envNameLabel")}
                 </label>
                 <input
                   type="text"
                   required
                   disabled={isSaving}
-                  placeholder="e.g. Production"
+                  placeholder={t("environments.envNamePlaceholder")}
                   value={envNameInput}
                   onChange={(e) => setEnvNameInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold text-slate-800 disabled:opacity-50"
+                  className="w-full bg-slate-50 border border-slate-200/80 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 font-bold text-slate-800 disabled:opacity-50"
                 />
               </div>
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Description
+                  {t("common.description")}
                 </label>
                 <textarea
                   rows={3}
                   disabled={isSaving}
-                  placeholder="Describe this environment..."
+                  placeholder={t("environments.envDescPlaceholder")}
                   value={envDescInput}
                   onChange={(e) => setEnvDescInput(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-slate-800 placeholder-slate-400 disabled:opacity-50"
+                  className="w-full bg-slate-50 border border-slate-200/80 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 font-bold text-slate-800 placeholder-slate-400 disabled:opacity-50"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 mt-5">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-5">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setShowEditEnvModal(false)}
-                  className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
+                  className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
                 >
-                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin mr-1 text-white" />}
-                  <span>{isSaving ? "Saving..." : "Save Changes"}</span>
+                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin text-white" />}
+                  <span>{isSaving ? t("common.loading") : t("common.save")}</span>
                 </button>
               </div>
             </form>
@@ -622,72 +655,68 @@ export default function Environments() {
         </div>
       )}
 
-      {/* MODAL: Add Override */}
+      {/* MODAL: Add Environment Override */}
       {showAddOverrideModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between select-none">
               <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
-                Add Environment Override
+                {t("environments.addOverride")}
               </h3>
               <button
                 onClick={() => setShowAddOverrideModal(false)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-655 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-655 hover:bg-slate-50 transition-colors cursor-pointer border border-transparent"
               >
-                <FiX className="w-4 h-4" />
+                <FiX className="w-4.5 h-4.5" />
               </button>
             </div>
-            <form onSubmit={handleAddOverrideSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleAddOverrideSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Environment
+                  {t("dashboard.tableHeaderEnvironment")}
                 </label>
-                <select
+                <SelectDropdown
                   value={overrideEnvId}
-                  onChange={(e) => setOverrideEnvId(e.target.value)}
-                  required
+                  onChange={(val) => setOverrideEnvId(val)}
                   disabled={isSaving}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold cursor-pointer text-slate-800 disabled:opacity-50"
-                >
-                  {availableEnvironments.map((env) => (
-                    <option key={env.id} value={env.id}>
-                      {env.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={t("environments.selectEnvLabel")}
+                  options={availableEnvironments.map((env) => ({ value: env.id, label: env.name }))}
+                  searchable={false}
+                />
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Override Value
+                  {t("environments.overrideValueLabel")}
                 </label>
-                <select
+                <SelectDropdown
                   value={overrideValue}
-                  onChange={(e) => setOverrideValue(e.target.value)}
+                  onChange={(val) => setOverrideValue(val)}
                   disabled={isSaving}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold cursor-pointer text-slate-800 disabled:opacity-50"
-                >
-                  <option value="true">True (Enabled)</option>
-                  <option value="false">False (Disabled)</option>
-                </select>
+                  options={[
+                    { value: "true", label: t("environments.trueEnabled") },
+                    { value: "false", label: t("environments.falseDisabled") }
+                  ]}
+                  searchable={false}
+                />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 mt-5">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-5">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setShowAddOverrideModal(false)}
-                  className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-655 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
+                  className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || !overrideEnvId}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
                 >
-                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin mr-1 text-white" />}
-                  <span>{isSaving ? "Adding..." : "Add Override"}</span>
+                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin text-white" />}
+                  <span>{isSaving ? t("common.loading") : t("environments.addOverride")}</span>
                 </button>
               </div>
             </form>
@@ -697,34 +726,35 @@ export default function Environments() {
 
       {/* MODAL: Edit Override */}
       {showEditOverrideModal && selectedOverride && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-fade-in">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between select-none">
               <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
-                Edit Override: {getEnvName(selectedOverride.environment_id)}
+                {t("environments.editOverride")}: {getEnvName(selectedOverride.environment_id)}
               </h3>
               <button
                 onClick={() => setShowEditOverrideModal(false)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer border border-transparent"
               >
-                <FiX className="w-4 h-4" />
+                <FiX className="w-4.5 h-4.5" />
               </button>
             </div>
 
-            <form onSubmit={handleEditOverrideSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleEditOverrideSubmit} className="p-6 space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide select-none">
-                  Override Value
+                  {t("environments.overrideValueLabel")}
                 </label>
-                <select
+                <SelectDropdown
                   value={overrideValue}
-                  onChange={(e) => setOverrideValue(e.target.value)}
+                  onChange={(val) => setOverrideValue(val)}
                   disabled={isSaving}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-semibold cursor-pointer text-slate-800 disabled:opacity-50"
-                >
-                  <option value="true">True (Enabled)</option>
-                  <option value="false">False (Disabled)</option>
-                </select>
+                  options={[
+                    { value: "true", label: t("environments.trueEnabled") },
+                    { value: "false", label: t("environments.falseDisabled") }
+                  ]}
+                  searchable={false}
+                />
               </div>
 
               <div className="flex items-center gap-2 select-none pt-1">
@@ -734,32 +764,32 @@ export default function Environments() {
                   checked={overrideEnabled}
                   onChange={(e) => setOverrideEnabled(e.target.checked)}
                   disabled={isSaving}
-                  className="w-4 h-4 accent-indigo-600 cursor-pointer disabled:opacity-50"
+                  className="w-4.5 h-4.5 text-indigo-600 border-slate-200 rounded-md focus:ring-indigo-500 cursor-pointer disabled:opacity-50"
                 />
                 <label
                   htmlFor="edit-override-enabled-page"
                   className="text-xs font-bold text-slate-700 cursor-pointer select-none"
                 >
-                  Active Override Status
+                  {t("environments.overrideStatusLabel")}
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 mt-5">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-5">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => setShowEditOverrideModal(false)}
-                  className="px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
+                  className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer bg-white disabled:opacity-50"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
                 >
-                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin mr-1 text-white" />}
-                  <span>{isSaving ? "Saving..." : "Save Override"}</span>
+                  {isSaving && <FiLoader className="w-3.5 h-3.5 animate-spin text-white" />}
+                  <span>{isSaving ? t("common.loading") : t("common.save")}</span>
                 </button>
               </div>
             </form>

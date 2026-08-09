@@ -39,3 +39,11 @@ class AuditLog(Base):
 
     feature_flag = relationship("FeatureFlag")
     environment = relationship("Environment")
+
+    @property
+    def flag_key(self) -> str | None:
+        return self.feature_flag.key if self.feature_flag else None
+
+    @property
+    def environment_name(self) -> str | None:
+        return self.environment.name if self.environment else None

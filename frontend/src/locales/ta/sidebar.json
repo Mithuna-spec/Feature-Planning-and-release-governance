@@ -1,0 +1,10 @@
+{
+  "dashboard": "டாஷ்போர்டு",
+  "featureFlags": "அம்சக் கொடிகள்",
+  "analytics": "பகுப்பாய்வு",
+  "auditLogs": "தணிக்கை பதிவுகள்",
+  "environments": "சுற்றுச்சூழல்கள்",
+  "logout": "வெளியேறு",
+  "governancePlatform": "நிர்வாக మేடை",
+  "stableVersion": "v1.2.0 நிலையானது"
+}

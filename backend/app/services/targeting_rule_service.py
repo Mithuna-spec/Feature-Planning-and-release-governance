@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.services.audit_log_service import AuditLogService
 from app.models.feature_flag import FeatureFlag
 from app.models.targeting_rule import TargetingRule
 from app.repositories.targeting_rule_repository import (
@@ -46,6 +47,7 @@ class TargetingRuleService:
         db: Session,
         flag_id: int,
         rule: TargetingRuleCreate,
+        actor: str,
     ):
         flag = TargetingRuleService._get_flag(db, flag_id)
 
@@ -73,6 +75,20 @@ class TargetingRuleService:
         created_rule = TargetingRuleRepository.create(
             db,
             db_rule,
+        )
+        AuditLogService.log(
+            db=db,
+            flag_id=flag.id,
+            actor=actor,
+            action="ADD_USER_RULE",
+            environment_id=flag.environment_id,
+            old_value=None,
+            new_value={
+                "rule_type": "user",
+                "target_value": created_rule.target_value,
+                "priority": created_rule.priority,
+                "enabled": created_rule.enabled,
+            },
         )
 
         invalidate_flag_cache(
@@ -179,6 +195,7 @@ class TargetingRuleService:
         db: Session,
         flag_id: int,
         rule: TargetingRuleCreate,
+        actor: str,
     ):
         flag = TargetingRuleService._get_flag(db, flag_id)
 
@@ -206,6 +223,20 @@ class TargetingRuleService:
         created_rule = TargetingRuleRepository.create(
             db,
             db_rule,
+        )
+        AuditLogService.log(
+            db=db,
+            flag_id=flag.id,
+            actor=actor,
+            action="ADD_GROUP_RULE",
+            environment_id=flag.environment_id,
+            old_value=None,
+            new_value={
+                "rule_type": "group",
+                "target_value": created_rule.target_value,
+                "priority": created_rule.priority,
+                "enabled": created_rule.enabled,
+            },
         )
 
         invalidate_flag_cache(
@@ -263,6 +294,7 @@ class TargetingRuleService:
         db: Session,
         flag_id: int,
         rule,
+        actor: str,
     ):
         flag = TargetingRuleService._get_flag(db, flag_id)
 
@@ -280,6 +312,19 @@ class TargetingRuleService:
             rollout_rule,
         )
 
+        AuditLogService.log(
+            db=db,
+            flag_id=flag.id,
+            actor=actor,
+            action="ADD_ROLLOUT_RULE",
+            environment_id=flag.environment_id,
+            old_value=None,
+            new_value={
+                "rule_type": "rollout",
+                "rollout_percentage": created_rule.rollout_percentage,
+                "enabled": created_rule.enabled,
+            },
+        )
         invalidate_flag_cache(
             flag.key,
             flag.environment_id,
@@ -305,6 +350,7 @@ class TargetingRuleService:
     def delete_rule(
         db: Session,
         rule_id: int,
+        actor: str,
     ):
         rule = TargetingRuleRepository.get_by_id(
             db,
@@ -318,12 +364,26 @@ class TargetingRuleService:
             )
 
         flag = TargetingRuleService._get_flag(db, rule.flag_id)
-
+        old_value = {
+            "rule_type": rule.rule_type,
+            "target_value": rule.target_value,
+            "priority": rule.priority,
+            "rollout_percentage": rule.rollout_percentage,
+            "enabled": rule.enabled,
+        }
         TargetingRuleRepository.delete(
             db,
             rule,
         )
-
+        AuditLogService.log(
+            db=db,
+            flag_id=flag.id,
+            actor=actor,
+            action="DELETE_TARGETING_RULE",
+            environment_id=flag.environment_id,
+            old_value=old_value,
+            new_value=None,
+        )
         invalidate_flag_cache(
             flag.key,
             flag.environment_id,
@@ -342,6 +402,7 @@ class TargetingRuleService:
         db: Session,
         rule_id: int,
         rule_data: TargetingRuleUpdate,
+        actor: str,
     ):
         rule = TargetingRuleRepository.get_by_id(
             db,
@@ -372,12 +433,34 @@ class TargetingRuleService:
             db,
             rule,
         )
+        new_value = {
+            "target_value": updated_rule.target_value,
+            "priority": updated_rule.priority,
+            "rollout_percentage": updated_rule.rollout_percentage,
+            "enabled": updated_rule.enabled,
+        }
 
         flag = TargetingRuleService._get_flag(
             db,
             rule.flag_id,
         )
 
+        old_value = {
+            "target_value": rule.target_value,
+            "priority": rule.priority,
+            "rollout_percentage": rule.rollout_percentage,
+            "enabled": rule.enabled,
+        }
+
+        AuditLogService.log(
+            db=db,
+            flag_id=flag.id,
+            actor=actor,
+            action="UPDATE_TARGETING_RULE",
+            environment_id=flag.environment_id,
+            old_value=old_value,
+            new_value=new_value,
+        )
         invalidate_flag_cache(
             flag.key,
             flag.environment_id,

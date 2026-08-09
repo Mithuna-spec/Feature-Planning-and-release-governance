@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSummary } from "../../services/targetingSummaryService";
 import {
@@ -24,6 +25,7 @@ import FlagOverviewCard from "./FlagOverviewCard";
 import EnvironmentOverridesCard from "./EnvironmentOverridesCard";
 import TargetingRulesTabsCard from "./TargetingRulesTabsCard";
 import EvaluationTestPanelCard from "./EvaluationTestPanelCard";
+import FlagMetricsTab from "./FlagMetricsTab";
 
 import {
   FiX,
@@ -33,6 +35,7 @@ import {
 } from "react-icons/fi";
 
 export default function TargetingOverview({ flag, onFlagUpdated }) {
+  const { t } = useTranslation();
   const flagId = flag?.id;
   const queryClient = useQueryClient();
 
@@ -66,6 +69,7 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
   // Sync edits
   React.useEffect(() => {
     if (flag) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditName(flag.name || "");
       setEditDesc(flag.description || "");
       setEditTeam(flag.owner_team || "");
@@ -141,7 +145,7 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
                 ...group,
                 members: membersRes.data.map((m) => m.user_id),
               };
-            } catch (e) {
+            } catch {
               return {
                 ...group,
                 members: [],
@@ -184,10 +188,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
       }),
     onSuccess: (data, userId) => {
       invalidateSummary();
-      showToast(`User "${userId}" whitelisted successfully`, "success");
+      showToast(t("featureFlags.toastAddUserSuccess", { userId }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to whitelist user", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastAddUserError"), "error");
     },
   });
 
@@ -198,10 +202,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     },
     onSuccess: (data, userId) => {
       invalidateSummary();
-      showToast(`User "${userId}" removed from whitelist`, "success");
+      showToast(t("featureFlags.toastRemoveUserSuccess", { userId }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to remove user from whitelist", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastRemoveUserError"), "error");
     },
     onSettled: () => {
       setRemovingUser(null);
@@ -213,10 +217,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     onSuccess: (res, userIds) => {
       invalidateSummary();
       const added = res.added ?? userIds.length;
-      showToast(`Successfully targeted ${added} user(s)`, "success");
+      showToast(t("featureFlags.toastBulkAddSuccess", { count: added }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to bulk target users", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastBulkAddError"), "error");
     },
   });
 
@@ -232,10 +236,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
       }),
     onSuccess: (data, groupName) => {
       invalidateSummary();
-      showToast(`Group "${groupName}" targeted successfully`, "success");
+      showToast(t("featureFlags.toastAddGroupSuccess", { groupName }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to target cohort group", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastAddGroupError"), "error");
     },
   });
 
@@ -246,10 +250,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     },
     onSuccess: (data, groupName) => {
       invalidateSummary();
-      showToast(`Group "${groupName}" untargeted successfully`, "success");
+      showToast(t("featureFlags.toastRemoveGroupSuccess", { groupName }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to untarget cohort group", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastRemoveGroupError"), "error");
     },
     onSettled: () => {
       setRemovingGroup(null);
@@ -264,10 +268,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     },
     onSuccess: (data) => {
       invalidateSummary();
-      showToast(`Cohort group "${data.name}" created successfully`, "success");
+      showToast(t("featureFlags.toastCreateGroupSuccess", { name: data.name }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to create cohort group", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastCreateGroupError"), "error");
     },
   });
 
@@ -279,10 +283,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     },
     onSuccess: (data) => {
       invalidateSummary();
-      showToast(`User "${data.user_id}" added to cohort group`, "success");
+      showToast(t("featureFlags.toastAddMemberSuccess", { userId: data.user_id }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to add member to group", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastAddMemberError"), "error");
     },
   });
 
@@ -294,10 +298,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     },
     onSuccess: (data, variables) => {
       invalidateSummary();
-      showToast(`User "${variables.userId}" removed from cohort group`, "success");
+      showToast(t("featureFlags.toastRemoveMemberSuccess", { userId: variables.userId }), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to remove member from group", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastRemoveMemberError"), "error");
     },
   });
 
@@ -309,13 +313,13 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
       }),
     onSuccess: () => {
       invalidateSummary();
-      showToast("Percentage rollout configured successfully", "success");
+      showToast(t("featureFlags.toastSaveRolloutSuccess"), "success");
       if (onFlagUpdated) {
         onFlagUpdated();
       }
     },
     onError: () => {
-      showToast("Failed to update percentage rollout", "error");
+      showToast(t("featureFlags.toastSaveRolloutError"), "error");
     },
   });
 
@@ -324,10 +328,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     mutationFn: (overrideData) => createOverride(overrideData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["overrides", flagId] });
-      showToast("Environment override created successfully", "success");
+      showToast(t("featureFlags.toastAddOverrideSuccess"), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to add environment override", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastAddOverrideError"), "error");
     },
   });
 
@@ -335,10 +339,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     mutationFn: ({ id, data }) => updateOverride(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["overrides", flagId] });
-      showToast("Environment override updated successfully", "success");
+      showToast(t("featureFlags.toastUpdateOverrideSuccess"), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to update environment override", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastUpdateOverrideError"), "error");
     },
   });
 
@@ -346,10 +350,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     mutationFn: (overrideId) => deleteOverride(overrideId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["overrides", flagId] });
-      showToast("Environment override deleted successfully", "success");
+      showToast(t("featureFlags.toastDeleteOverrideSuccess"), "success");
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to delete environment override", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastDeleteOverrideError"), "error");
     },
   });
 
@@ -357,14 +361,14 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
   const updateFlagMetadataMutation = useMutation({
     mutationFn: (updatedFields) => updateFeatureFlag(flag.key, updatedFields),
     onSuccess: () => {
-      showToast("Feature flag details updated successfully", "success");
+      showToast(t("featureFlags.toastUpdateMetadataSuccess"), "success");
       setActiveModal(null);
       if (onFlagUpdated) {
         onFlagUpdated();
       }
     },
     onError: (err) => {
-      showToast(err.response?.data?.detail || "Failed to update feature flag properties", "error");
+      showToast(err.response?.data?.detail || t("featureFlags.toastUpdateMetadataError"), "error");
     },
   });
 
@@ -411,15 +415,15 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
     return (
       <div className="text-center p-12 bg-white rounded-xl border border-slate-200 shadow-xs max-w-md mx-auto space-y-4 animate-fade-in">
         <FiAlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-        <h2 className="text-md font-bold text-slate-800 uppercase tracking-wide">Rules summary error</h2>
+        <h2 className="text-md font-bold text-slate-800 uppercase tracking-wide">{t("featureFlags.rulesSummaryError")}</h2>
         <p className="text-xs text-slate-500 leading-relaxed">
-          {summaryError?.message || "Failed to load summary rules from API."}
+          {summaryError?.message || t("featureFlags.rulesSummaryErrorDesc")}
         </p>
         <button
           onClick={refetchSummary}
           className="inline-flex items-center px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-all cursor-pointer"
         >
-          Try Again
+          {t("common.retry")}
         </button>
       </div>
     );
@@ -443,11 +447,12 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
       {/* Horizontal Tabs Selection Bar */}
       <div className="flex border-b border-slate-200 select-none pb-0">
         {[
-          { id: "overview", label: "Overview" },
-          { id: "targeting", label: "Targeting" },
-          { id: "rollout", label: "Rollout" },
-          { id: "overrides", label: "Overrides" },
-          { id: "evaluation", label: "Evaluation" }
+          { id: "overview", label: t("featureFlags.tabOverview", "Overview") },
+          { id: "targeting", label: t("featureFlags.targetingRules", "Targeting") },
+          { id: "rollout", label: t("featureFlags.rolloutTab", "Rollout") },
+          { id: "overrides", label: t("environments.envOverridesTitle", "Overrides") },
+          { id: "evaluation", label: t("featureFlags.tabEvaluation", "Evaluation") },
+          { id: "metrics", label: t("featureFlags.tabMetrics", "Metrics") }
         ].map((tab) => (
           <button
             key={tab.id}
@@ -537,6 +542,10 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
             showToast={showToast}
           />
         )}
+
+        {activeTab === "metrics" && (
+          <FlagMetricsTab flagId={flagId} />
+        )}
       </div>
 
       {/* TOAST NOTIFICATION SYSTEM */}
@@ -565,8 +574,8 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between select-none">
-              <h3 className="text-xs font-bold uppercase text-slate-805 tracking-wider">
-                Edit Feature Flag Details
+              <h3 className="text-xs font-bold uppercase text-slate-805 tracking-wider select-none">
+                {t("featureFlags.editFlagDetails")}
               </h3>
               <button
                 onClick={() => setActiveModal(null)}
@@ -581,8 +590,8 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
               <form onSubmit={handleEditFlagSubmit} className="space-y-4">
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide">
-                      Display Name
+                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide select-none">
+                      {t("featureFlags.flagName")}
                     </label>
                     <input
                       type="text"
@@ -595,8 +604,8 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide">
-                      Owner Team
+                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide select-none">
+                      {t("common.owner")}
                     </label>
                     <input
                       type="text"
@@ -608,8 +617,8 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide">
-                      Description
+                    <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wide select-none">
+                      {t("common.description")}
                     </label>
                     <textarea
                       rows={3}
@@ -633,19 +642,19 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
                       htmlFor="edit-enabled-chk-7"
                       className="text-xs font-bold text-slate-700 cursor-pointer"
                     >
-                      Active Override (Enabled)
+                      {t("featureFlags.activeOverrideEnabled")}
                     </label>
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 mt-4">
+                <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 mt-4 select-none">
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
                     disabled={isBusy}
                     className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-655 hover:bg-slate-50 transition-colors cursor-pointer"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="submit"
@@ -653,7 +662,7 @@ export default function TargetingOverview({ flag, onFlagUpdated }) {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer"
                   >
                     {isBusy && <FiLoader className="w-3.5 h-3.5 animate-spin mr-1 text-white" />}
-                    Save Details
+                    {t("featureFlags.saveDetails")}
                   </button>
                 </div>
               </form>

@@ -1,0 +1,10 @@
+{
+  "dashboard": "Dashboard",
+  "featureFlags": "Feature-Flags",
+  "analytics": "Analysen",
+  "auditLogs": "Audit-Protokolle",
+  "environments": "Umgebungen",
+  "logout": "Abmelden",
+  "governancePlatform": "Governance-Plattform",
+  "stableVersion": "v1.2.0 Stabil"
+}

@@ -8,6 +8,8 @@ from app.schemas.feature_flag import (
     FeatureFlagResponse,
 )
 from app.services.feature_flag_service import FeatureFlagService
+from app.utils.security import get_current_user
+from app.models.user import User
 
 router = APIRouter(
     prefix="/flags",
@@ -18,9 +20,11 @@ router = APIRouter(
 @router.post("/", response_model=FeatureFlagResponse)
 def create_flag(
     flag: FeatureFlagCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    return FeatureFlagService.create_flag(db, flag)
+    actor = current_user.name if current_user.name else current_user.email
+    return FeatureFlagService.create_flag(db, flag, actor=actor)
 
 
 @router.get("/", response_model=list[FeatureFlagResponse])
@@ -42,12 +46,15 @@ def get_flag(
 def update_flag(
     key: str,
     flag: FeatureFlagUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    actor = current_user.name if current_user.name else current_user.email
     return FeatureFlagService.update_flag(
         db,
         key,
         flag,
+        actor=actor,
     )
 @router.get(
     "/environment/{environment_id}",

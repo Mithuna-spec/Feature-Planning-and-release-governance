@@ -1,9 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
 from app.models.environment import Environment
-from app.schemas.environment import EnvironmentCreate
 from app.schemas.environment import (
     EnvironmentCreate,
     EnvironmentUpdate,
@@ -46,7 +45,7 @@ def update_environment(
     )
 
     if not db_environment:
-        return {"error": "Environment not found"}
+        raise HTTPException(status_code=404, detail="Environment not found")
 
     db_environment.name = environment.name
     db_environment.description = environment.description
@@ -69,7 +68,7 @@ def delete_environment(
     )
 
     if not db_environment:
-        return {"error": "Environment not found"}
+        raise HTTPException(status_code=404, detail="Environment not found")
 
     db.delete(db_environment)
     db.commit()

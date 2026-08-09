@@ -14,6 +14,7 @@ def get_evaluation_cache_key(
 ) -> str:
     return f"evaluation:{flag_key}:{environment_id}:{user_id}"
 
+
 def invalidate_flag_cache(
     flag_key: str,
     environment_id: int,

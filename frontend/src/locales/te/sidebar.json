@@ -1,0 +1,10 @@
+{
+  "dashboard": "డాష్‌బోర్డ్",
+  "featureFlags": "ఫీచర్ ఫ్లాగ్‌లు",
+  "analytics": "విశ్లేషణలు",
+  "auditLogs": "ఆడిట్ లాగ్‌లు",
+  "environments": "వాతావరణాలు",
+  "logout": "లాగ్ అవుట్",
+  "governancePlatform": "గవర్నెన్స్ ప్లాట్‌ఫాం",
+  "stableVersion": "v1.2.0 స్థిరమైనది"
+}

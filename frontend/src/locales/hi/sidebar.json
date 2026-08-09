@@ -1,0 +1,10 @@
+{
+  "dashboard": "डैशबोर्ड",
+  "featureFlags": "फीचर फ्लैग",
+  "analytics": "विश्लेषण",
+  "auditLogs": "ऑडिट लॉग",
+  "environments": "वातावरण",
+  "logout": "लॉग आउट",
+  "governancePlatform": "गवर्नेंस प्लेटफॉर्म",
+  "stableVersion": "v1.2.0 स्थिर"
+}
