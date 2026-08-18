@@ -18,6 +18,7 @@ class TargetingRuleRepository:
         db.refresh(rule)
         return rule
 
+
     @staticmethod
     def delete(db: Session, rule: TargetingRule):
         db.delete(rule)

@@ -13,6 +13,7 @@ class CleanupCandidateRepository:
             .order_by(CleanupCandidate.created_at.desc())
             .all()
         )
+        
 
     @staticmethod
     def get_unreviewed(db: Session):
